@@ -73,7 +73,12 @@ async function main() {
     try {
       await send(`approve ${address}${name ? ` as "${name}"` : ""}`, contract.registerShopWithName(address, name));
     } catch (err) {
-      fail(`Could not approve ${address}: ${revertName(contract, err) || err.shortMessage || err.message}`);
+      const reason = revertName(contract, err);
+      if (reason === "AlreadyRegistered") {
+        console.log(`  ${address} already approved – skipped`);
+        continue;
+      }
+      fail(`Could not approve ${address}: ${reason || err.shortMessage || err.message}`);
     }
   }
 
@@ -87,7 +92,16 @@ async function main() {
         continue;
       }
       const { timestamp } = await ethers.provider.getBlock("latest");
-      await send(`issue ${serial} (${productName})`, contract.mintWarranty(buyer, hash, productName, timestamp + seconds));
+      try {
+        await send(`issue ${serial} (${productName})`, contract.mintWarranty(buyer, hash, productName, timestamp + seconds));
+      } catch (err) {
+        const reason = revertName(contract, err);
+        if (reason === "SerialAlreadyHasWarranty") {
+          console.log(`  ${serial} already has a warranty – skipped`);
+          continue;
+        }
+        fail(`Could not issue ${serial}: ${reason || err.shortMessage || err.message}`);
+      }
     }
   }
 

@@ -23,6 +23,8 @@ const {
   checkNetwork,
   formatEth,
   explorerLink,
+  eventually,
+  waitForCode,
 } = require("./lib");
 
 const CONFIRMATIONS = network.name === "sepolia" ? 2 : 1;
@@ -77,9 +79,21 @@ async function main() {
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   const address = await contract.getAddress();
 
+  if (receipt.status !== 1) fail(`The deployment transaction failed. See ${explorerLink("tx", tx.hash) || tx.hash}`);
+
   // --- Check it really works before saving the address -------------------------------------
-  if ((await contract.owner()) !== deployer) fail("Check failed: the deployer is not the admin of the new contract.");
-  if ((await contract.symbol()) !== "WRNTY") fail("Check failed: the contract at the new address is not WarrantyNFT.");
+  // (A public RPC service can need a few seconds before every server sees the new contract.)
+  if (!(await waitForCode(address))) {
+    fail(
+      `The RPC service still does not see the contract at ${address}.\n` +
+        `  The deployment itself succeeded (${explorerLink("tx", tx.hash) || tx.hash}).\n` +
+        `  Wait a minute and run the deploy again, or use an Alchemy RPC URL (see DEPLOY.md).`
+    );
+  }
+  const owner = await eventually(() => contract.owner(), (o) => o === deployer);
+  if (owner !== deployer) fail("Check failed: the deployer is not the admin of the new contract.");
+  const symbol = await eventually(() => contract.symbol(), (s) => s === "WRNTY");
+  if (symbol !== "WRNTY") fail("Check failed: the contract at the new address is not WarrantyNFT.");
 
   const fee = receipt.gasUsed * (receipt.gasPrice ?? receipt.effectiveGasPrice ?? 0n);
   console.log(`\n✔ WarrantyNFT deployed to ${address}`);

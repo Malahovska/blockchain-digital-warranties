@@ -17,7 +17,7 @@
 const fs = require("fs");
 const path = require("path");
 const { ethers, network } = require("hardhat");
-const { ROOT, checkNetwork, fail, runMain, formatEth, isInMemory } = require("./lib");
+const { ROOT, checkNetwork, fail, runMain, formatEth, isInMemory, eventually, waitForCode } = require("./lib");
 
 const CHECK_RUNS = Number(process.env.CHECK_RUNS || 20);
 const ETH_PRICE_EUR = Number(process.env.ETH_PRICE_EUR || 3000);
@@ -77,6 +77,7 @@ async function main() {
     contract = await Factory.deploy();
     return contract.deploymentTransaction();
   });
+  if (!(await waitForCode(await contract.getAddress()))) fail("The RPC service does not see the new contract yet. Try again in a minute.");
   const { shop, buyer, newOwner, funded } = await getActors(admin);
   if (funded) steps.push({ step: "(funding the test buyer)", note: formatEth(funded) });
 
@@ -94,7 +95,10 @@ async function main() {
 
   // --- Free checks: how long does the repair service wait? -------------------------------------
   const hash = ethers.id("MEASURE-1");
-  const [, owner, , valid] = await contract.checkWarranty(hash);
+  const [, owner, , valid] = await eventually(
+    () => contract.checkWarranty(hash),
+    (r) => r?.[1] === newOwner
+  );
   if (owner !== newOwner || !valid) fail("Check failed: the measured warranty does not show the new owner as valid.");
   async function timeCalls(fn) {
     await fn(); // warm-up, not counted

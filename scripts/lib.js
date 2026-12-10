@@ -50,6 +50,34 @@ async function checkNetwork() {
   return { chainId, signer };
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Public RPC services spread requests over several servers, and some of them can be a few
+ * seconds behind. Right after a transaction, a read may therefore still see the old state.
+ * eventually() repeats the read until ok(result) is true (about 1 minute at most).
+ */
+async function eventually(read, ok, { tries = 20, delayMs = 3000 } = {}) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try {
+      last = await read();
+      if (ok(last)) return last;
+    } catch (e) {
+      last = e;
+    }
+    if (isInMemory()) break;
+    await sleep(delayMs);
+  }
+  return last;
+}
+
+/** Waits until the RPC service sees contract code at the address. */
+async function waitForCode(address) {
+  const code = await eventually(() => ethers.provider.getCode(address), (c) => typeof c === "string" && c !== "0x");
+  return typeof code === "string" && code !== "0x";
+}
+
 const formatEth = (wei) => `${Number(ethers.formatEther(wei)).toFixed(6)} ETH`;
 
 /** Reads the saved deployment for this network, or stops with a hint. */
@@ -63,7 +91,7 @@ function readDeployment() {
 /** The deployed contract for this network, connected to the first account. */
 async function deployedContract() {
   const { address } = readDeployment();
-  if ((await ethers.provider.getCode(address)) === "0x") {
+  if (!(await waitForCode(address))) {
     fail(`There is no contract at ${address} on ${network.name}. Was the local node restarted? Deploy again.`);
   }
   return ethers.getContractAt("WarrantyNFT", address);
@@ -97,4 +125,6 @@ module.exports = {
   deployedContract,
   explorerLink,
   revertName,
+  eventually,
+  waitForCode,
 };
