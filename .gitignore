@@ -4,5 +4,10 @@ cache/
 artifacts/
 typechain-types/
 coverage/
+coverage.json
 frontend/node_modules/
 frontend/dist/
+
+# Local test deployments (Sepolia ones ARE committed)
+deployments/localhost.json
+results/measurements-localhost.*

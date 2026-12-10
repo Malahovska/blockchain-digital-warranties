@@ -1,0 +1,83 @@
+{
+  "network": "hardhat",
+  "chainId": 31337,
+  "measuredAt": "2026-12-10T21:32:43.272Z",
+  "ethPriceEur": 3000,
+  "gasPricesGwei": [
+    0.5,
+    2,
+    10
+  ],
+  "steps": [
+    {
+      "step": "Deploy contract",
+      "gasUsed": 3079300,
+      "feeWei": "5773687500000000",
+      "seconds": 0.01,
+      "tx": "0xa1706711905fad62765a047d7482abefdc21a99ff3cdcd226c5004ef26464111"
+    },
+    {
+      "step": "Register shop",
+      "gasUsed": 120286,
+      "feeWei": "213730373361890",
+      "seconds": 0,
+      "tx": "0x86535b5cd297b4deb80ecd7a5d9fa7f9cece21b156fa2f9a2d1a3e728e22ef09"
+    },
+    {
+      "step": "Issue warranty (mint)",
+      "gasUsed": 275335,
+      "feeWei": "462599836687525",
+      "seconds": 0,
+      "tx": "0x5f6055605cf4bffebed16506d3051eff2d057880fe15ffb5d322b5c0a90d79d0"
+    },
+    {
+      "step": "Resale (transfer)",
+      "gasUsed": 86795,
+      "feeWei": "138515964392945",
+      "seconds": 0,
+      "tx": "0x301a5b85cc6edb5a990b3de4094fd8ad3c6ad9048af4e841a4ce3a269120aaf1"
+    },
+    {
+      "step": "Issue 2nd warranty",
+      "gasUsed": 276502,
+      "feeWei": "420732695570958",
+      "seconds": 0,
+      "tx": "0x20611d73c42062eff92ab6421baed58a884b1008918882c4cd6670e353556751"
+    },
+    {
+      "step": "Void mistaken warranty",
+      "gasUsed": 72756,
+      "feeWei": "106007231741472",
+      "seconds": 0,
+      "tx": "0x12a4ae625a26914e657ad0b4f98e95c4df9a9c7e7b0bfa4036cce3f166e530c1"
+    },
+    {
+      "step": "Block shop",
+      "gasUsed": 30361,
+      "feeWei": "42506446543670",
+      "seconds": 0,
+      "tx": "0xaa9ebbe1c9c517075b21af77f28d7d63849f1e89d813e5734a2b7b0d7f06e48e"
+    }
+  ],
+  "checks": {
+    "checkWarranty": {
+      "runs": 20,
+      "medianMs": 0.6,
+      "minMs": 0.4,
+      "maxMs": 2.5
+    },
+    "warrantyDetailsBySerial": {
+      "runs": 20,
+      "medianMs": 0.7,
+      "minMs": 0.5,
+      "maxMs": 3.3
+    },
+    "warrantiesOf": {
+      "runs": 20,
+      "medianMs": 0.4,
+      "minMs": 0.3,
+      "maxMs": 1.1
+    }
+  },
+  "checkGasIfTransaction": 28991
+}
