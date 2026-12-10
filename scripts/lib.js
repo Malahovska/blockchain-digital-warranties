@@ -78,6 +78,18 @@ async function waitForCode(address) {
   return typeof code === "string" && code !== "0x";
 }
 
+/**
+ * Sends a contract transaction with 30 % extra gas above the estimate.
+ * Since the Glamsterdam upgrade (EIP-8037) Sepolia charges storage in a separate "state gas"
+ * dimension, and the estimate from some RPC services can come out slightly too low, which
+ * makes the transaction run out of gas. Unused gas is not charged.
+ *   await withGasBuffer(contract.mintWarranty, buyer, hash, name, endDate)
+ */
+async function withGasBuffer(method, ...args) {
+  const estimate = await method.estimateGas(...args);
+  return method(...args, { gasLimit: (estimate * 13n) / 10n });
+}
+
 const formatEth = (wei) => `${Number(ethers.formatEther(wei)).toFixed(6)} ETH`;
 
 /** Reads the saved deployment for this network, or stops with a hint. */
@@ -127,4 +139,5 @@ module.exports = {
   revertName,
   eventually,
   waitForCode,
+  withGasBuffer,
 };

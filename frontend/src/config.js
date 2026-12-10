@@ -3,7 +3,7 @@ import deployment from "./deployment.json";
 
 // true  = pages use fake data from dummyData.js (works without MetaMask or a contract)
 // false = pages talk to the real contract on Sepolia
-export const USE_DUMMY_DATA = true;
+export const USE_DUMMY_DATA = false;
 
 // Filled in automatically by "npm run deploy:sepolia" (scripts/deploy.js)
 export const CONTRACT_ADDRESS = deployment.address;

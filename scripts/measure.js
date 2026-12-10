@@ -17,7 +17,7 @@
 const fs = require("fs");
 const path = require("path");
 const { ethers, network } = require("hardhat");
-const { ROOT, checkNetwork, fail, runMain, formatEth, isInMemory, eventually, waitForCode } = require("./lib");
+const { ROOT, checkNetwork, fail, runMain, formatEth, isInMemory, eventually, waitForCode, withGasBuffer } = require("./lib");
 
 const CHECK_RUNS = Number(process.env.CHECK_RUNS || 20);
 const ETH_PRICE_EUR = Number(process.env.ETH_PRICE_EUR || 3000);
@@ -42,7 +42,7 @@ async function getActors(admin) {
   const buyer = ethers.Wallet.createRandom().connect(ethers.provider);
   const newOwner = ethers.Wallet.createRandom().address;
   const fee = await ethers.provider.getFeeData();
-  const funding = 150_000n * (fee.maxFeePerGas ?? fee.gasPrice) * 2n;
+  const funding = 1_500_000n * (fee.maxFeePerGas ?? fee.gasPrice) * 2n; // transfers cost more gas since Glamsterdam
   await (await admin.sendTransaction({ to: buyer.address, value: funding })).wait();
   return { shop: admin, buyer, newOwner, funded: funding };
 }
@@ -82,16 +82,16 @@ async function main() {
   if (funded) steps.push({ step: "(funding the test buyer)", note: formatEth(funded) });
 
   const end = async (seconds) => (await ethers.provider.getBlock("latest")).timestamp + seconds;
-  await measure("Register shop", () => contract.connect(admin).registerShopWithName(shop.address, "Elkor Riga"));
+  await measure("Register shop", () => withGasBuffer(contract.connect(admin).registerShopWithName, shop.address, "Elkor Riga"));
   await measure("Issue warranty (mint)", async () =>
-    contract.connect(shop).mintWarranty(buyer.address, ethers.id("MEASURE-1"), "Laptop X15", await end(2 * YEAR))
+    withGasBuffer(contract.connect(shop).mintWarranty, buyer.address, ethers.id("MEASURE-1"), "Laptop X15", await end(2 * YEAR))
   );
-  await measure("Resale (transfer)", () => contract.connect(buyer).transferFrom(buyer.address, newOwner, 1n));
+  await measure("Resale (transfer)", () => withGasBuffer(contract.connect(buyer).transferFrom, buyer.address, newOwner, 1n));
   await measure("Issue 2nd warranty", async () =>
-    contract.connect(shop).mintWarranty(buyer.address, ethers.id("MEASURE-2"), "Phone", await end(YEAR))
+    withGasBuffer(contract.connect(shop).mintWarranty, buyer.address, ethers.id("MEASURE-2"), "Phone", await end(YEAR))
   );
-  await measure("Void mistaken warranty", () => contract.connect(shop).voidWarranty(2n));
-  await measure("Block shop", () => contract.connect(admin).removeShop(shop.address));
+  await measure("Void mistaken warranty", () => withGasBuffer(contract.connect(shop).voidWarranty, 2n));
+  await measure("Block shop", () => withGasBuffer(contract.connect(admin).removeShop, shop.address));
 
   // --- Free checks: how long does the repair service wait? -------------------------------------
   const hash = ethers.id("MEASURE-1");

@@ -14,7 +14,7 @@
 // The script can be run again safely: it skips shops that are already approved and serial
 // numbers that already have a warranty.
 const { ethers } = require("hardhat");
-const { checkNetwork, deployedContract, fail, runMain, formatEth, revertName } = require("./lib");
+const { checkNetwork, deployedContract, fail, runMain, formatEth, revertName, withGasBuffer, explorerLink } = require("./lib");
 
 const SAMPLES = [
   { serial: "SN-1001", productName: "Laptop X15", seconds: 2 * 365 * 24 * 3600 },
@@ -36,9 +36,14 @@ function parseShops(text) {
 async function send(label, txPromise) {
   const tx = await txPromise;
   process.stdout.write(`  ${label} ... `);
-  const receipt = await tx.wait();
-  console.log(`done (gas ${receipt.gasUsed})`);
-  return receipt;
+  try {
+    const receipt = await tx.wait();
+    console.log(`done (gas ${receipt.gasUsed})`);
+    return receipt;
+  } catch (err) {
+    console.log("failed");
+    fail(`${label} failed on the blockchain: ${err.shortMessage || err.message}\n  Transaction: ${explorerLink("tx", tx.hash) || tx.hash}`);
+  }
 }
 
 async function main() {
@@ -71,7 +76,7 @@ async function main() {
       continue;
     }
     try {
-      await send(`approve ${address}${name ? ` as "${name}"` : ""}`, contract.registerShopWithName(address, name));
+      await send(`approve ${address}${name ? ` as "${name}"` : ""}`, withGasBuffer(contract.registerShopWithName, address, name));
     } catch (err) {
       const reason = revertName(contract, err);
       if (reason === "AlreadyRegistered") {
@@ -93,7 +98,7 @@ async function main() {
       }
       const { timestamp } = await ethers.provider.getBlock("latest");
       try {
-        await send(`issue ${serial} (${productName})`, contract.mintWarranty(buyer, hash, productName, timestamp + seconds));
+        await send(`issue ${serial} (${productName})`, withGasBuffer(contract.mintWarranty, buyer, hash, productName, timestamp + seconds));
       } catch (err) {
         const reason = revertName(contract, err);
         if (reason === "SerialAlreadyHasWarranty") {
