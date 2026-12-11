@@ -4,6 +4,8 @@ Group 5 project for the course *Blockchain for Business* (DatZM029), University 
 
 A shop issues a digital warranty as an ERC-721 token at the moment of sale. The buyer keeps all warranties in one wallet and can transfer a warranty to the new owner when reselling the product. A repair service checks a warranty by serial number, for free and in seconds. Only the hash of the serial number is stored on the blockchain, never personal data.
 
+How the parts fit together and why it is built this way: see [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## How it works
 
 | Role | What they do | Page |
