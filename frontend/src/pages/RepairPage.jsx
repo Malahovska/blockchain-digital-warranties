@@ -91,9 +91,8 @@ export default function RepairPage() {
       const warranty = await checkWarranty(value);
       if (currentRequest !== request.current) return;
       if (warranty === null) {
-        // The real API currently catches ALL errors as null. Person 1 must
-        // distinguish verified missing records before this guard can be removed.
-        if (!USE_DUMMY_DATA) throw new Error("unverified-lookup");
+        // api.js returns null only when the contract confirms there is no warranty
+        // (NoWarrantyForSerial); every other problem is thrown and shown as an error.
         setResult(null);
       } else {
         // api.js converts Unix seconds (including ethers bigint) into Date.
